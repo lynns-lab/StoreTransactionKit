@@ -17,11 +17,13 @@ concurrency:
 jobs:
   package-tests:
     name: Package Tests (macOS)
-    runs-on: macos-26
+    if: github.repository_id == '1301565457' && github.repository_owner_id == '350999201'
+    runs-on: xcode-runnerkit-public
     timeout-minutes: 15
-    env:
-      XCODE_MAJOR: "26"
     steps:
+      - name: Verify Xcode 27.3 in the public VM
+        run: xcodebuild -version | grep -Fx 'Xcode 27.3'
+
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -29,30 +31,6 @@ jobs:
 
       - name: Verify GitHub Actions pinning
         run: ruby scripts/verify-github-actions-pinning.rb
-
-      - name: Resolve latest stable Xcode
-        run: |
-          xcode_app="$(ruby <<'RUBY'
-          xcode_major = ENV.fetch("XCODE_MAJOR")
-          candidates = Dir["/Applications/Xcode_#{xcode_major}*.app"].select { |path| File.directory?(path) }
-
-          def pre_release_xcode_path?(path)
-            labels = [path, File.realpath(path)].map { |candidate| File.basename(candidate).downcase }
-            labels.any? do |label|
-              label.match?(/beta|release[ _-]?candidate|(?:^|[_. -])rc(?:$|[_. -])/)
-            end
-          end
-
-          candidates = candidates.reject { |path| pre_release_xcode_path?(path) }
-          selected = candidates.max_by do |path|
-            File.basename(path)[/Xcode_(\d+(?:\.\d+)*)/, 1].to_s.split(".").map(&:to_i)
-          end
-          abort("No stable Xcode #{xcode_major} installation found") unless selected
-          puts selected
-          RUBY
-          )"
-          echo "DEVELOPER_DIR=${xcode_app}/Contents/Developer" >> "$GITHUB_ENV"
-          echo "Resolved Xcode: ${xcode_app}"
 
       - name: Show Xcode environment
         run: |
@@ -105,7 +83,8 @@ jobs:
 
   supported-platform-builds:
     name: Test Build (${{ matrix.name }})
-    runs-on: macos-26
+    if: github.repository_id == '1301565457' && github.repository_owner_id == '350999201'
+    runs-on: xcode-runnerkit-public
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -120,23 +99,14 @@ jobs:
           - name: visionOS Simulator
             destination: generic/platform=visionOS Simulator
             slug: visionos
-    env:
-      XCODE_VERSION: "26.5"
     steps:
+      - name: Verify Xcode 27.3 in the public VM
+        run: xcodebuild -version | grep -Fx 'Xcode 27.3'
+
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-
-      - name: Select Xcode
-        run: |
-          xcode_app="/Applications/Xcode_${XCODE_VERSION}.app"
-          if [[ ! -d "${xcode_app}" ]]; then
-            echo "Xcode ${XCODE_VERSION} is not installed on the runner." >&2
-            exit 1
-          fi
-          echo "DEVELOPER_DIR=${xcode_app}/Contents/Developer" >> "$GITHUB_ENV"
-          echo "Selected Xcode: ${xcode_app}"
 
       - name: Show Xcode environment
         run: |
@@ -155,25 +125,17 @@ jobs:
 
   ios-tests:
     name: Package and StoreKit Tests (iOS Simulator)
-    runs-on: macos-26
+    if: github.repository_id == '1301565457' && github.repository_owner_id == '350999201'
+    runs-on: xcode-runnerkit-public
     timeout-minutes: 15
-    env:
-      XCODE_VERSION: "26.5"
     steps:
+      - name: Verify Xcode 27.3 in the public VM
+        run: xcodebuild -version | grep -Fx 'Xcode 27.3'
+
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-
-      - name: Select Xcode
-        run: |
-          xcode_app="/Applications/Xcode_${XCODE_VERSION}.app"
-          if [[ ! -d "${xcode_app}" ]]; then
-            echo "Xcode ${XCODE_VERSION} is not installed on the runner." >&2
-            exit 1
-          fi
-          echo "DEVELOPER_DIR=${xcode_app}/Contents/Developer" >> "$GITHUB_ENV"
-          echo "Selected Xcode: ${xcode_app}"
 
       - name: Show Xcode environment
         run: |
@@ -183,16 +145,7 @@ jobs:
       - name: Start the iOS Simulator before building
         timeout-minutes: 2
         run: |
-          selection="$(xcrun simctl list devices available --json | ruby -rjson -e '
-            runtimes = JSON.parse(STDIN.read).fetch("devices")
-            runtime, devices = runtimes.find { |name, _| name.end_with?(".iOS-26-2") }
-            abort("The iOS 26.2 Simulator runtime is required for StoreKit tests") unless devices
-            device = devices.find { |candidate| candidate["isAvailable"] && candidate["name"].start_with?("iPhone") }
-            abort("No available iPhone with iOS 26.2 found") unless device
-            puts [device.fetch("deviceTypeIdentifier"), runtime].join(" ")
-          ')"
-          read -r device_type runtime <<< "$selection"
-          simulator_id="$(xcrun simctl create "StoreTransactionKit CI" "$device_type" "$runtime")"
+          simulator_id="$(xcrun simctl create "StoreTransactionKit CI" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
           echo "SIMULATOR_ID=${simulator_id}" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator_id"
 
