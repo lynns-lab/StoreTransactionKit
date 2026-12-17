@@ -84,8 +84,7 @@ struct StoreTransactionKitIntegrationTests {
             visionOS 27.0,
             *) {
                 _ = try await observedStore.waitForTransaction(
-                    productID: externalSubscriptionProductID,
-                    excluding: 0
+                    productID: externalSubscriptionProductID
                 )
             } else {
                 _ = try await observedStore.store.refreshEntitlements()
@@ -129,8 +128,7 @@ struct StoreTransactionKitIntegrationTests {
             visionOS 27.0,
             *) {
                 _ = try await observedStore.waitForTransaction(
-                    productID: externalSubscriptionProductID,
-                    excluding: 0
+                    productID: externalSubscriptionProductID
                 )
             } else {
                 _ = try await observedStore.store.refreshEntitlements()
@@ -888,7 +886,7 @@ private final class ObservedStore {
 
     func waitForTransaction(
         productID: String,
-        excluding transactionID: UInt64
+        excluding transactionID: UInt64? = nil
     ) async throws -> StoreTransactionSnapshot {
         while true {
             let generation = observation.generation
