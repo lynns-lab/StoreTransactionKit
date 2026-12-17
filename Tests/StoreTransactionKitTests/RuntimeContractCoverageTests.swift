@@ -279,11 +279,7 @@ struct RuntimeContractCoverageTests {
                     diagnostics: []
                 )
             },
-            project: {
-                (_: StoreEntitlements) throws(AutoRenewableSubscriptionCatalogError)
-                    -> Set<TestEntitlement> in
-                []
-            },
+            project: { _ in [] },
             didComplete: { _ in },
             failures: failures
         )
