@@ -75,11 +75,11 @@ lane performs a restore before asserting removal. An injected `AppStore.sync`
 network failure arrives as `StoreKitError.systemError` with an unknown internal
 error instead of the typed network error delivered on pre-27 runtimes.
 
-CI runs this suite with Xcode 27.3 on iOS 26.5 and 27.3 Simulators in
+CI runs this suite with Xcode 27.3 on iOS 18.6 and 27.3 Simulators in
 disposable macOS VMs. These runs exercise both the decline and approval paths
 for Ask to Buy. CI also cross-builds the app host and test bundle for tvOS,
-watchOS, and visionOS simulators. The iOS 18.6 runtime has been tested locally
-with Xcode 26.5.
+watchOS, and visionOS simulators. On iOS 26.5 with Xcode 27.3, StoreKit rejects the
+development installation and fails to load the local test configuration.
 
 With Xcode 27.0 on the iOS 27.0 Simulator, injecting a subscription-status
 network error returns an empty status array instead of throwing. The runtime's
