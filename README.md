@@ -17,7 +17,7 @@ observable store.
 ## Installation
 
 In Xcode, choose **File > Add Package Dependencies**, enter
-`https://github.com/lynnswap/StoreTransactionKit`, and add the
+`https://github.com/lynns-lab/StoreTransactionKit`, and add the
 `StoreTransactionKit` library to your app target.
 
 ## Quick start
@@ -316,9 +316,8 @@ deadline.
 Add both `StoreTransactionKit` and `StoreTransactionKitTesting` to the test
 target. Keep only `StoreTransactionKit` in the production target.
 
-The app-hosted StoreKit integration suite continues to test the live adapter.
-See [Tools/TestApp/README.md](Tools/TestApp/README.md) for its scenarios and
-command.
+See [Testing subscription access](Sources/StoreTransactionKit/StoreTransactionKit.docc/TestingSubscriptionAccess.md)
+for examples of purchases, expired access, and unrecognized subscriptions.
 
 ## License
 
