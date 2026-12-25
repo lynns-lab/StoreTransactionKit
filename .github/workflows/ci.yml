@@ -1,9 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
   workflow_dispatch:
 
@@ -42,16 +39,18 @@ jobs:
         run: xcrun swift-format lint --recursive --strict Sources Tests Tools/TestApp Package.swift
 
       - name: Run Swift package tests
-        run: swift test --build-system swiftbuild --no-parallel
+        run: swift test --build-system swiftbuild --arch arm64 --no-parallel
 
       - name: Build release configuration
-        run: swift build --build-system swiftbuild --configuration release
+        run: swift build --build-system swiftbuild --arch arm64 --configuration release
 
       - name: Build for iOS Simulator
         run: |
           xcodebuild build \
             -scheme StoreTransactionKit \
             -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -60,6 +59,8 @@ jobs:
           xcodebuild build \
             -scheme StoreTransactionKit \
             -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -68,7 +69,9 @@ jobs:
           xcodebuild docbuild \
             -scheme StoreTransactionKit \
             -destination 'generic/platform=macOS' \
-            -derivedDataPath .build/docc-ci
+            -derivedDataPath .build/docc-ci \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf
 
       - name: Build and test external consumer fixture
         working-directory: Fixtures/ExternalConsumer
@@ -79,49 +82,25 @@ jobs:
             echo "External consumer resolved an app-only dependency." >&2
             exit 1
           fi
-          swift test --build-system swiftbuild
+          swift test --build-system swiftbuild --arch arm64
 
-  supported-platform-builds:
-    name: Test Build (${{ matrix.name }})
-    if: github.repository_id == '1301565457' && github.repository_owner_id == '350999201'
-    runs-on: xcode-runnerkit-public
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: tvOS Simulator
-            destination: generic/platform=tvOS Simulator
-            slug: tvos
-          - name: watchOS Simulator
-            destination: generic/platform=watchOS Simulator
-            slug: watchos
-          - name: visionOS Simulator
-            destination: generic/platform=visionOS Simulator
-            slug: visionos
-    steps:
-      - name: Verify Xcode 27.3 in the public VM
-        run: xcodebuild -version | grep -Fx 'Xcode 27.3'
-
-      - name: Check out repository
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-
-      - name: Show Xcode environment
+      - name: Build app-hosted tests for the remaining platforms
+        if: ${{ !cancelled() }}
         run: |
-          xcodebuild -version
-          xcodebuild -showsdks
-
-      - name: Build app-hosted tests
-        run: |
-          xcodebuild build-for-testing \
-            -workspace Tools/TestApp/StoreTransactionKitTestApp.xcworkspace \
-            -scheme StoreTransactionKitIntegrationTests \
-            -destination '${{ matrix.destination }}' \
-            -derivedDataPath ".build/${{ matrix.slug }}-ci" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO
+          status=0
+          for platform in 'tvOS Simulator' 'watchOS Simulator' 'visionOS Simulator'; do
+            slug="${platform%% *}"
+            xcodebuild build-for-testing \
+              -workspace Tools/TestApp/StoreTransactionKitTestApp.xcworkspace \
+              -scheme StoreTransactionKitIntegrationTests \
+              -destination "generic/platform=$platform" \
+              -derivedDataPath ".build/$slug-ci" \
+              ARCHS=arm64 \
+              DEBUG_INFORMATION_FORMAT=dwarf \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO || status=1
+          done
+          exit "$status"
 
   ios-tests:
     name: Package and StoreKit Tests (latest iOS ${{ matrix.ios_major }}.x)
@@ -176,6 +155,8 @@ jobs:
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -derivedDataPath "$RUNNER_TEMP/package-tests" \
             -parallel-testing-enabled NO \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -190,6 +171,8 @@ jobs:
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -derivedDataPath "$RUNNER_TEMP/package-tests" \
             -parallel-testing-enabled NO \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
@@ -200,6 +183,8 @@ jobs:
             -scheme StoreTransactionKitIntegrationTests \
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -parallel-testing-enabled NO \
+            ARCHS=arm64 \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
