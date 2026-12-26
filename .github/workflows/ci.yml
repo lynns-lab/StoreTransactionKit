@@ -129,7 +129,7 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Start the iOS Simulator before building
+      - name: Prepare the iOS Simulator
         timeout-minutes: 2
         env:
           IOS_MAJOR: ${{ matrix.ios_major }}
@@ -150,27 +150,10 @@ jobs:
           fi
           simulator_id="$("${create_simulator[@]}" "StoreTransactionKit CI" "$device_type" "$runtime")"
           echo "SIMULATOR_ID=${simulator_id}" >> "$GITHUB_ENV"
-          xcrun simctl boot "$simulator_id"
-
-      - name: Build iOS package tests
-        run: |
-          xcodebuild build-for-testing \
-            -scheme StoreTransactionKit-Package \
-            -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
-            -derivedDataPath "$RUNNER_TEMP/package-tests" \
-            -parallel-testing-enabled NO \
-            ARCHS=arm64 \
-            DEBUG_INFORMATION_FORMAT=dwarf \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO
-
-      - name: Wait for the iOS Simulator
-        timeout-minutes: 5
-        run: xcrun simctl bootstatus "$SIMULATOR_ID" -b
 
       - name: Run iOS Simulator tests
         run: |
-          xcodebuild test-without-building \
+          xcodebuild test \
             -scheme StoreTransactionKit-Package \
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -derivedDataPath "$RUNNER_TEMP/package-tests" \
