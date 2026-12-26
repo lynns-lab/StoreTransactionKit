@@ -45,6 +45,7 @@ jobs:
             -scheme StoreTransactionKit \
             -destination 'generic/platform=macOS' \
             -derivedDataPath .build/docc \
+            ARCHS=arm64 \
             OTHER_DOCC_FLAGS="--hosting-base-path ${hosting_base_path}"
 
           archive_path="$(find .build/docc -name 'StoreTransactionKit.doccarchive' -print -quit)"
