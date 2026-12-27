@@ -13,7 +13,7 @@ let package = Package(
         .visionOS("2.4"),
     ],
     dependencies: [
-        .package(path: "../..")
+        .package(name: "StoreTransactionKit", path: "../..")
     ],
     targets: [
         .executableTarget(
