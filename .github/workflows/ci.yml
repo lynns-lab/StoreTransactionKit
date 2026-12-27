@@ -151,6 +151,10 @@ jobs:
           simulator_id="$("${create_simulator[@]}" "StoreTransactionKit CI" "$device_type" "$runtime")"
           echo "SIMULATOR_ID=${simulator_id}" >> "$GITHUB_ENV"
 
+      - name: Start the iOS Simulator for package and StoreKit tests
+        timeout-minutes: 5
+        run: xcrun simctl bootstatus "$SIMULATOR_ID" -b
+
       - name: Run iOS Simulator tests
         run: |
           xcodebuild test \
